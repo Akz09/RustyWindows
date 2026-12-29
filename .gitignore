@@ -1,0 +1,15 @@
+# Rust build output. tools/env.ps1 points CARGO_TARGET_DIR at %TEMP%\ferro-build,
+# so there is usually no target/ in-tree, but ignore it in case someone builds in place.
+target/
+**/target/
+
+# Built installer, ~2 MB. Regenerate with build.ps1; attach to a GitHub Release if you
+# want it downloadable rather than versioned.
+dist/
+
+# Debug symbols, editor and OS cruft
+*.pdb
+.vs/
+.vscode/
+Thumbs.db
+desktop.ini

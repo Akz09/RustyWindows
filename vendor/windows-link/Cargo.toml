@@ -1,0 +1,8 @@
+[package]
+name = "windows-link"
+version = "0.101.0"
+edition = "2021"
+description = "Local override: links Windows APIs through prebuilt import libraries instead of raw-dylib"
+
+[dependencies]
+windows_x86_64_gnu = "0.53.1"

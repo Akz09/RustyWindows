@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = ["ui", "shell", "files", "launch", "compose", "dwm", "setup"]
+exclude = ["vendor"]
+
+[patch.crates-io]
+windows-link = { path = "vendor/windows-link" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
