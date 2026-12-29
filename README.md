@@ -7,6 +7,19 @@ It runs *instead of* Explorer's desktop and taskbar, not on top of them.
 VM with a real GPU (RTX 4060 passed through with Hyper-V GPU-P). Still experimental: run it in a
 throwaway VM, not your main PC.
 
+## Screenshots
+
+Ferro running live in a Windows 11 VM on a real GPU (RTX 4060 via Hyper-V GPU-P) — its own dock
+and tray, no Explorer in sight:
+
+![Ferro running live on the GPU](preview/live-vm.png)
+
+The launcher (Start replacement) and the quick panel, both drawn on the GPU:
+
+![Ferro launcher](preview/launcher.png)
+
+![Ferro quick panel](preview/panel.png)
+
 | Program | Job |
 |---|---|
 | `ferro-setup` | Installs for the current user, and removes it again. The only file you copy to another PC. |
