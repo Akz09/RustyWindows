@@ -94,7 +94,7 @@ struct Files {
 }
 
 impl Files {
-    fn new(start: Option<PathBuf>, rename: Option<String>) -> Result<Self> {
+    fn new(start: Option<PathBuf>, want: Vec<String>, want_rename: bool) -> Result<Self> {
         let k = unsafe { ui::windows::Win32::UI::HiDpi::GetDpiForSystem() } as f32 / 96.0;
         let hwnd = ui::win::create(&WindowSpec {
             class: "FerroFiles",
@@ -115,8 +115,8 @@ impl Files {
         let (w, h) = ui::win::client(hwnd);
         let surf = Surface::new(&gpu, hwnd, w, h, ui::win::dpi(hwnd))?;
         let mut s = Self::with(gpu, surf, hwnd);
-        s.want_rename = rename.is_some();
-        s.want = rename.into_iter().collect();
+        s.want_rename = want_rename;
+        s.want = want;
         s.go(start, false);
         unsafe {
             let _ = ShowWindow(hwnd, SW_SHOW);
@@ -1046,15 +1046,19 @@ fn main() {
     ui::win::init();
     std::panic::set_hook(Box::new(|i| os::log(&format!("files crashed: {i}"))));
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let (start, rename) = match args.first().map(String::as_str) {
+    let (start, want, rename) = match args.first().map(String::as_str) {
         Some("--rename") if args.len() > 1 => {
             let p = PathBuf::from(&args[1]);
-            (p.parent().map(Path::to_path_buf), Some(name_of(&p)))
+            (p.parent().map(Path::to_path_buf), vec![name_of(&p)], true)
         }
-        Some(p) => (Some(PathBuf::from(p)).filter(|p| p.is_dir()), None),
-        None => (None, None),
+        Some("--select") if args.len() > 1 => {
+            let p = PathBuf::from(&args[1]);
+            (p.parent().map(Path::to_path_buf), vec![name_of(&p)], false)
+        }
+        Some(p) => (Some(PathBuf::from(p)).filter(|p| p.is_dir()), vec![], false),
+        None => (None, vec![], false),
     };
-    let code = match Files::new(start, rename) {
+    let code = match Files::new(start, want, rename) {
         Ok(f) => ui::win::run(Box::new(f)),
         Err(e) => {
             os::log(&format!("files could not start: {e}"));

@@ -213,7 +213,32 @@ fn check_bool(step: &str, r: i32) -> std::result::Result<(), String> {
 // window-manager methods through those vtables, so a zeroed buffer is a null-vtable crash (0xC0000005 in dwmredir).
 // We supply real QueryInterface/AddRef/Release and S_OK stubs for the rest, in the same shape, and fill in real
 // methods as the port turns out to call them.
-unsafe extern "system" fn mgr_query(this: *mut c_void, _iid: *const c_void, out: *mut *mut c_void) -> i32 {
+//
+// Proven from a full crash dump (parser in scratch\parsedump.ps1, via .pdata): uDWM's DwmInitializePort worker
+// (dwmredir -> uDWM 0x7d520 -> 0x7d568 -> 0x7d644) QueryInterfaces THIS manager for the private host interface
+// IID {3AE5DFF1-7681-484A-956A-6FD06C8E671E}, then calls that interface's slot-3 method (vtable+0x18) and
+// dereferences the returned pointer as a COM object. Returning *out=this + S_OK meant uDWM called our catch-all
+// stub (which returned 0) and deref'd null -> AV at udwm+0x7D6B5. We answer that one QI with a dedicated CHILD
+// object whose slot-3 method returns a non-null object, so uDWM's init can proceed past the deref.
+const UDWM_HOST_IID: [u8; 16] =
+    [0xf1, 0xdf, 0xe5, 0x3a, 0x81, 0x76, 0x4a, 0x48, 0x95, 0x6a, 0x6f, 0xd0, 0x6c, 0x8e, 0x67, 0x1e];
+
+/// The non-null object handed back for UDWM_HOST_IID; its slot-3 method returns something uDWM can dereference.
+static CHILD: AtomicUsize = AtomicUsize::new(0);
+
+unsafe extern "system" fn mgr_query(this: *mut c_void, iid: *const c_void, out: *mut *mut c_void) -> i32 {
+    if !iid.is_null() {
+        let asked = std::slice::from_raw_parts(iid as *const u8, 16);
+        if asked == UDWM_HOST_IID {
+            let c = CHILD.load(SeqCst);
+            if c != 0 {
+                if !out.is_null() {
+                    *out = c as *mut c_void;
+                }
+                return 0;
+            }
+        }
+    }
     if !out.is_null() {
         *out = this;
     }
@@ -228,6 +253,11 @@ unsafe extern "system" fn mgr_release(_this: *mut c_void) -> u32 {
 unsafe extern "system" fn mgr_stub(_this: *mut c_void) -> i32 {
     0
 }
+/// Slot 3 (vtable+0x18) of the host interface: uDWM derefs the return as a COM object, so hand back a non-null
+/// object (the child itself). Returns a pointer, not an HRESULT.
+unsafe extern "system" fn child_get(this: *mut c_void) -> *mut c_void {
+    this
+}
 
 /// A stand-in for dwm.exe's window-manager object, in the layout the port reads.
 fn make_manager() -> *mut [usize; 32] {
@@ -238,6 +268,19 @@ fn make_manager() -> *mut [usize; 32] {
         v[2] = mgr_release as usize;
         v.as_ptr() as usize
     };
+    // The child object uDWM fetches via QueryInterface(UDWM_HOST_IID); its slot-3 method returns non-null so
+    // uDWM's init does not deref a null (udwm+0x7D6B5). Its own vtable[1] is AddRef (returns >=0), which uDWM
+    // calls next with (IID,&out) and only tests for a negative HRESULT, tolerating an unset out-param.
+    let cv: &'static mut [usize; 24] = Box::leak(Box::new([mgr_stub as usize; 24]));
+    cv[0] = mgr_query as usize;
+    cv[1] = mgr_addref as usize;
+    cv[2] = mgr_release as usize;
+    cv[3] = child_get as usize; // vtable+0x18
+    let child: &'static mut [usize; 32] = Box::leak(Box::new([0usize; 32]));
+    child[0] = cv.as_ptr() as usize;
+    child[1] = 1;
+    CHILD.store(child.as_ptr() as usize, SeqCst);
+
     let obj: &'static mut [usize; 32] = Box::leak(Box::new([0usize; 32]));
     obj[0] = vtable(); // +0x00 primary vtable
     obj[1] = 1; // +0x08 refcount

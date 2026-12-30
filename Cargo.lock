@@ -17,6 +17,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferro-explorer"
+version = "0.1.0"
+dependencies = [
+ "ui",
+]
+
+[[package]]
 name = "ferro-files"
 version = "0.1.0"
 dependencies = [

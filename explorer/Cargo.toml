@@ -1,0 +1,12 @@
+[package]
+name = "ferro-explorer"
+version = "0.1.0"
+edition = "2021"
+
+# The binary takes Explorer's exact name, so it can be dropped in as C:\Windows\explorer.exe.
+[[bin]]
+name = "explorer"
+path = "src/main.rs"
+
+[dependencies]
+ui = { path = "../ui" }
