@@ -48,17 +48,16 @@ Windows notifications from Store apps (tray balloons work), virtual desktops, a 
 Settings), clipboard history and emoji panels, taskbars on extra monitors, dragging files in or out of Files,
 startup entries of Store apps.
 
-## Experimental: a Rust DWM
+## Experimental: GPU compositor overlay
 
-`ferro-dwm` and `ferro-compose` (in `dwm/` and `compose/`) are an early attempt to replace the
-Desktop Window Manager (`dwm.exe`) itself in Rust, so the whole compositing path is Ferro's rather
-than Windows'. This is **work in progress** and separate from the shell above — Ferro runs on
-Microsoft's real DWM today and does not need this.
+`ferro-compose` (in `compose/`) is an experimental overlay that takes a live GPU copy of every
+window and redraws the whole screen over DWM's output, while Microsoft's real DWM keeps running.
+It is **work in progress**, VM-only, and separate from the shell above — Ferro runs on Microsoft's
+real DWM today and does not need it.
 
-So far `ferro-dwm` installs in place of `dwm.exe`, starts under the DWM account, and gets past
-Windows' composition port (`dwmredir`) into the real compositor (`uDWM`), where it still crashes
-during init. See `compose/DWM-NOTES.md` for the reverse-engineering notes and the current blocker.
-VM-only, and expect a black screen when it fails.
+An earlier attempt to replace `dwm.exe` itself in Rust (the `ferro-dwm` crate) was dropped: native
+DWM already GPU-composites, so a Rust `dwm.exe` added no acceleration. See `compose/DWM-NOTES.md`
+for the reverse-engineering notes from that effort.
 
 ## Building
 

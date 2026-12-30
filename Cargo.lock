@@ -10,13 +10,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferro-dwm"
-version = "0.1.0"
-dependencies = [
- "ui",
-]
-
-[[package]]
 name = "ferro-explorer"
 version = "0.1.0"
 dependencies = [
