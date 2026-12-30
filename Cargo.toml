@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["ui", "shell", "files", "launch", "explorer", "compose", "setup"]
+members = ["ui", "shell", "files", "launch", "explorer", "setup"]
 exclude = ["vendor"]
 
 [patch.crates-io]
